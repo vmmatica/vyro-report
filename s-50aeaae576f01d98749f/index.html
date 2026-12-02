@@ -22,7 +22,7 @@ footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:w
 <div id="locked"><h1>Game invite</h1><p id="lockmsg" role="status">Opening invite…</p></div>
 <div id="invite" hidden>
 <header><span class="meta">MINECRAFT JAVA · 1.21.1</span><h1>Copper <span style="color:#edbb85">&amp;</span> Keepsakes</h1></header>
-<section><h2>Install the pack</h2>
+<section><h2 id="install">Install the pack</h2>
 <p>Open the download with the <a href="https://modrinth.com/app" rel="noreferrer">Modrinth App</a>, then click <b>Play</b>. In Prism Launcher, choose <b>Add Instance → Import</b> and select the file.</p>
 <a id="pack" class="download" download="Copper-and-Keepsakes.mrpack">↓ Download modpack</a></section>
 <section><h2>Join the server</h2><p id="how"></p><div id="addressLine" class="addr" hidden><code id="address"></code><button id="copyAddress" type="button">Copy address</button></div></section>
@@ -41,12 +41,17 @@ async function openInvite(){
   const bytes=new Uint8Array(await res.arrayBuffer());
   const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12));
   const data=JSON.parse(new TextDecoder().decode(raw));
+  if(data.version){
+   $('install').textContent='Install Copper & Keepsakes '+data.version;
+   $('pack').textContent='↓ Download '+data.version+' modpack';
+   $('pack').download='Copper-and-Keepsakes-'+data.version+'-Friends.mrpack';
+  }
   for(const [id,source] of [['pack',data.pack],['hostKit',data.hostKit]]){
     const anchor=$(id);anchor.href=URL.createObjectURL(new Blob([decode(source)],{type:'application/octet-stream'}));
   }
   if(data.address){
    $('address').textContent=data.address;$('addressLine').hidden=false;
-   $('how').textContent='In Multiplayer, double-click Copper & Keepsakes. Already had the pack? Choose Direct Connection and paste the address below.';
+   $('how').textContent='Updating from an older version? Import the new download as a fresh instance and launch it. In Multiplayer, double-click Copper & Keepsakes. Your character and shared world are saved on the server.';
   } else {
    $('how').textContent='You can install the pack now. Come back to this link for the address once the host finishes connecting.';
   }
