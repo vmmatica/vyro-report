@@ -37,7 +37,7 @@ async function openInvite(){
  if(!/^[A-Za-z0-9_-]{43}$/.test(token)){$('lockmsg').textContent='Open the full invite link your host sent you.';return}
  try{
   const key=await crypto.subtle.importKey('raw',decode(token),'AES-GCM',false,['decrypt']);
-  const res=await fetch('./invite.bin?rev=2df362b2d3f91dac23b3',{cache:'no-store'});if(!res.ok)throw Error();
+  const res=await fetch('./invite.bin?rev=cddd64f90eb4b8665053',{cache:'no-store'});if(!res.ok)throw Error();
   const bytes=new Uint8Array(await res.arrayBuffer());
   const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12));
   const data=JSON.parse(new TextDecoder().decode(raw));
@@ -52,7 +52,9 @@ async function openInvite(){
   }
   if(data.address){
    $('address').textContent=data.address;$('addressLine').hidden=false;
-   $('how').textContent='After each server update, import the download above and launch Copper & Keepsakes '+data.version+'. If Minecraft says a mod channel is missing, close the old game and launch the newly imported profile. In Multiplayer, double-click Copper & Keepsakes to rejoin your character.';
+   const compatible=data.compatibleClients||[];
+   const update=compatible.length ? 'Already playing '+compatible.join(' or ')+'? Just reconnect. ' : '';
+   $('how').textContent=update+'New players and older profiles can import the download above. If Minecraft says a mod channel is missing, launch Copper & Keepsakes '+data.version+' from the new import. In Multiplayer, double-click Copper & Keepsakes.';
   } else {
    $('how').textContent='You can install the pack now. Come back to this link for the address once the host finishes connecting.';
   }
