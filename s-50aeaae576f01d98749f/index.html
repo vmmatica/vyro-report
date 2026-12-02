@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer"><meta name="color-scheme" content="dark">
+<title>Game invite</title>
+<style>
+*{box-sizing:border-box} [hidden]{display:none!important}
+:root{font-family:Inter,"Segoe UI",sans-serif;color:#f5f4e8;background:#0e1917;color-scheme:dark}
+body{margin:0;min-height:100svh;display:grid;place-items:center;padding:34px 18px;background:radial-gradient(ellipse at 30% -8%,#28493a 0,transparent 57%),#0e1917}
+main{width:min(100%,610px);padding:clamp(24px,6vw,46px);border:1px solid #44594a;border-radius:21px;background:#182720;box-shadow:0 24px 75px #080f0c55}
+header{border-bottom:1px solid #374c3e;padding-bottom:23px}h1{font:600 clamp(2.5rem,8vw,4.1rem)/.98 Georgia,serif;letter-spacing:-.06em;margin:11px 0 12px}
+h2{font-size:1.1rem;letter-spacing:-.025em;margin:0 0 7px}p{font-size:.99rem;line-height:1.55;color:#c5d1c5;margin:0 0 14px}
+.meta{color:#ecb983;font:600 .77rem/1.4 ui-monospace,Consolas,monospace;letter-spacing:.04em}
+section{margin-top:24px}a{color:#efd0a1;text-underline-offset:3px}button,.download{font:650 .95rem/1.4 Inter,"Segoe UI",sans-serif;cursor:pointer;border-radius:8px;border:1px solid #738976;color:#f5f4e8;background:#263b30;padding:10px 15px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.download{background:#f2bf88;color:#282017;border-color:#f2bf88}.download:hover{background:#ffd5a9}button:hover{background:#354b3a}
+:focus-visible{outline:3px solid #f5cc86;outline-offset:3px}.addr{display:flex;align-items:center;gap:7px;background:#101d17;border:1px solid #425a48;border-radius:10px;padding:6px 6px 6px 13px}.addr code{min-width:0;flex:1;overflow-wrap:anywhere;user-select:all;color:#e5efd9;font:600 .95rem/1.5 ui-monospace,Consolas,monospace}.addr button{flex:none}
+footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:27px;padding-top:17px;border-top:1px solid #374c3e}footer button,footer a{font-size:.86rem}
+.live{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%)}#locked h1{font-size:2.3rem}
+@media(max-width:370px){.addr{display:grid}.addr button{width:100%}}
+</style></head><body><main>
+<div id="locked"><h1>Game invite</h1><p id="lockmsg" role="status">Opening invite…</p></div>
+<div id="invite" hidden>
+<header><span class="meta">MINECRAFT JAVA · 1.21.1</span><h1>Copper <span style="color:#edbb85">&amp;</span> Keepsakes</h1></header>
+<section><h2>Install the pack</h2>
+<p>Open the download with the <a href="https://modrinth.com/app" rel="noreferrer">Modrinth App</a>, then click <b>Play</b>. In Prism Launcher, choose <b>Add Instance → Import</b> and select the file.</p>
+<a id="pack" class="download" download="Copper-and-Keepsakes.mrpack">↓ Download modpack</a></section>
+<section><h2>Join the server</h2><p id="how"></p><div id="addressLine" class="addr" hidden><code id="address"></code><button id="copyAddress" type="button">Copy address</button></div></section>
+<footer><button id="share" type="button">Copy invite link</button><a id="hostKit" download="Copper-and-Keepsakes-Server.zip">Dedicated server kit</a></footer>
+<div class="live" id="announce" aria-live="polite"></div>
+</div></main>
+<script>
+const $=id=>document.getElementById(id);
+const decode=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+async function openInvite(){
+ const token=location.hash.slice(1);
+ if(!/^[A-Za-z0-9_-]{43}$/.test(token)){$('lockmsg').textContent='Open the full invite link your host sent you.';return}
+ try{
+  const key=await crypto.subtle.importKey('raw',decode(token),'AES-GCM',false,['decrypt']);
+  const res=await fetch('./invite.bin',{cache:'no-store'});if(!res.ok)throw Error();
+  const bytes=new Uint8Array(await res.arrayBuffer());
+  const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12));
+  const data=JSON.parse(new TextDecoder().decode(raw));
+  for(const [id,source] of [['pack',data.pack],['hostKit',data.hostKit]]){
+    const anchor=$(id);anchor.href=URL.createObjectURL(new Blob([decode(source)],{type:'application/octet-stream'}));
+  }
+  if(data.address){
+   $('address').textContent=data.address;$('addressLine').hidden=false;
+   $('how').textContent='In Multiplayer, double-click Copper & Keepsakes. Already had the pack? Choose Direct Connection and paste the address below.';
+  } else {
+   $('how').textContent='You can install the pack now. Come back to this link for the address once the host finishes connecting.';
+  }
+  $('invite').hidden=false;$('locked').hidden=true;document.title='Copper & Keepsakes · Join';
+ }catch(e){$('lockmsg').textContent='This invite could not be opened. Refresh or ask the host for the full link.'}
+}
+async function copy(button,value){
+ const text=button.textContent;
+ try{await navigator.clipboard.writeText(value);button.textContent='Copied ✓';$('announce').textContent='Copied to clipboard';setTimeout(()=>button.textContent=text,1600)}
+ catch(e){window.prompt('Copy this text',value)}
+}
+$('share').onclick=()=>copy($('share'),location.href);
+$('copyAddress').onclick=()=>copy($('copyAddress'),$('address').textContent);
+openInvite();
+</script></body></html>
